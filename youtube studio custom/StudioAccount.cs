@@ -43,34 +43,30 @@ namespace youtube_studio_custom
     {
         private static readonly Dictionary<StudioAccount, MainWindow> Open = new();
 
-        // Which windows were open when the app last quit, so the next launch reopens the same set.
+        // Whether 부계 should reopen on the next launch. 본계 always opens. Recording "the windows open
+        // at quit" turned out wrong in practice: closing the two windows one by one with X left only
+        // the last one recorded. So 부계 is dropped only when it is closed on its own while 본계 stays
+        // open - that is the one gesture that clearly means "I'm done with 부계".
         private static readonly string StateFile = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "YoutubeStudioCustom", "open-windows.txt");
 
-        /// <summary>Accounts to open at startup: last session's set, or just 본계 the first time.</summary>
+        /// <summary>Accounts to open at startup: 본계, plus 부계 if it was in use last time.</summary>
         public static IReadOnlyList<StudioAccount> LoadLastSession()
         {
+            var accounts = new List<StudioAccount> { StudioAccount.Main };
             try
             {
-                if (File.Exists(StateFile))
-                {
-                    var saved = File.ReadAllLines(StateFile)
-                        .Select(line => Enum.TryParse<StudioAccount>(line.Trim(), out var a) ? a : (StudioAccount?)null)
-                        .OfType<StudioAccount>()
-                        .Distinct()
-                        .OrderBy(a => a)
-                        .ToList();
-                    if (saved.Count > 0)
-                        return saved;
-                }
+                if (File.Exists(StateFile) &&
+                    File.ReadAllLines(StateFile).Any(line => line.Trim() == nameof(StudioAccount.Sub)))
+                    accounts.Add(StudioAccount.Sub);
             }
             catch (Exception)
             {
-                // Unreadable state just falls back to the default.
+                // Unreadable state just falls back to 본계 only.
             }
 
-            return new[] { StudioAccount.Main };
+            return accounts;
         }
 
         private static void SaveSession()
@@ -78,7 +74,8 @@ namespace youtube_studio_custom
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(StateFile)!);
-                File.WriteAllLines(StateFile, Open.Keys.OrderBy(a => a).Select(a => a.ToString()));
+                var accounts = Open.Keys.Append(StudioAccount.Main).Distinct().OrderBy(a => a);
+                File.WriteAllLines(StateFile, accounts.Select(a => a.ToString()));
             }
             catch (Exception)
             {
@@ -110,9 +107,9 @@ namespace youtube_studio_custom
             window.Closed += (_, _) =>
             {
                 Open.Remove(account);
-                // Closing the last window quits the app - that window was open "at quit", so the
-                // saved set is left as is. Closing one of two only drops that one.
-                if (Open.Count > 0)
+                // Only "부계 closed while 본계 is still open" forgets 부계. Closing 본계 first, or
+                // closing whichever window is last (= quitting), leaves the saved state alone.
+                if (account == StudioAccount.Sub && Open.ContainsKey(StudioAccount.Main))
                     SaveSession();
             };
             return window;

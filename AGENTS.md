@@ -39,7 +39,8 @@
 - **(2026-11-24 추가, 실측) 본계/부계 두 창.** 계정별 창은 최대 1개(`StudioAccount.Main`/`Sub`, `StudioWindows`가 관리). 두 창은 같은 `UserDataFolder`(`%LocalAppData%\YoutubeStudioCustom\WebView2`)를 쓰고 **`ProfileName`만 다르게**(`YoutubeStudioCustom` / `YoutubeStudioCustom-Sub`) 해서 쿠키를 분리한다 → 두 구글 계정이 동시에 로그인 상태로 유지된다. 본계가 원래 프로필 이름을 그대로 쓰는 건 기존 로그인을 살리기 위해서다(바꾸면 본계 재로그인 필요).
   - 다른 계정 창을 여는 버튼은 페이지가 창 전체를 차지해서 앱 UI 대신 **WebView2 우클릭 메뉴 맨 위**(`CoreWebView2.ContextMenuRequested`, "부계 창 열기"/"본계 창 열기")에 넣었다. 이미 열려 있으면 새로 만들지 않고 그 창을 앞으로 가져온다. Avalonia `KeyDown`은 WebView2 자식 HWND가 키를 먹어서 단축키로는 신뢰할 수 없어 쓰지 않았다.
   - `MainWindow`가 `CoreWebView2` 래퍼를 필드(`_coreWebView2`)로 들고 있는 건 우클릭 메뉴 이벤트 구독이 창 수명 동안 살아 있게 하기 위해서다.
-  - **재시작 복원:** 열린 창 목록을 `%LocalAppData%\YoutubeStudioCustom\open-windows.txt`(줄마다 `Main`/`Sub`)에 저장하고, 시작 시 그 목록을 연다(없거나 비면 본계만). 창을 열 때와 "두 개 중 하나"를 닫을 때만 저장하고, **마지막 창이 닫힐 때(=앱 종료)는 저장하지 않는다** — 종료 시점에 열려 있던 구성이 그대로 남게 하려는 것. 첫 창은 `desktop.MainWindow`로 라이프타임이 띄우고, 나머지는 `desktop.Startup`에서 `Show`한다. 기본 `ShutdownMode`(`OnLastWindowClose`)라 본계를 먼저 닫아도 부계가 남아 있으면 앱이 계속 돈다.
+  - **재시작 복원:** `%LocalAppData%\YoutubeStudioCustom\open-windows.txt`(줄마다 `Main`/`Sub`). **본계는 항상 열린다.** 부계는 파일에 `Sub`가 있으면 같이 열린다. 부계 창을 열 때 `Sub`를 기록하고, **본계가 켜진 상태에서 부계만 닫았을 때만** `Sub`를 지운다. 본계를 먼저 닫거나 마지막 창을 닫아 종료하는 경우에는 기록을 건드리지 않는다. 첫 창은 `desktop.MainWindow`로 라이프타임이 띄우고, 부계는 `desktop.Startup`에서 `Show`한다.
+  - Dead end: 처음엔 "종료 시점에 열려 있던 창 집합"을 그대로 복원했는데, 사용자가 X로 창을 하나씩 닫으면 마지막 창(부계)만 기록돼 다음 실행에 **부계만** 떴다(2026-11-24 실사용에서 발견). 그래서 위 규칙으로 바꿨다. 기본 `ShutdownMode`(`OnLastWindowClose`)라 본계를 먼저 닫아도 부계가 남아 있으면 앱이 계속 돈다.
 
 ## 4. 핵심 훅 시그니처와 주입 파이프라인
 
@@ -74,6 +75,12 @@
   ```powershell
   dotnet build "youtube studio custom\youtube studio custom.csproj" -c Release
   ```
+
+- **사용자는 `publish\win-x64\youtube studio custom.exe`(단일 파일)를 실행한다.** `dotnet build`로 `bin\`만 갱신하면 사용자 쪽에는 반영되지 않는다. 수정 후에는 반드시 퍼블리시까지 한다(실행 중이면 exe가 잠기므로 먼저 앱 종료):
+  ```powershell
+  dotnet publish "youtube studio custom/youtube studio custom.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o "publish/win-x64"
+  ```
+  `publish/`는 `.gitignore` 대상이라 커밋되지 않는다. 자세한 옵션은 [docs\build-and-deployment.md](docs/build-and-deployment.md).
 
 ### 실제 DOM 확인 방법 (2026-11-18 실측)
 
