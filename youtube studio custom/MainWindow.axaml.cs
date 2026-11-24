@@ -1,5 +1,6 @@
 using System;
 using Avalonia.Controls;
+using Microsoft.Web.WebView2.Core;
 
 namespace youtube_studio_custom
 {
@@ -7,13 +8,25 @@ namespace youtube_studio_custom
     {
         private static readonly Uri StudioUri = new("https://studio.youtube.com");
 
-        public MainWindow()
+        private readonly StudioAccount _account;
+
+        // Held so the wrapper (and its ContextMenuRequested subscription) lives as long as the window.
+        private CoreWebView2? _coreWebView2;
+
+        // Parameterless constructor for the XAML loader / designer.
+        public MainWindow() : this(StudioAccount.Main)
         {
+        }
+
+        internal MainWindow(StudioAccount account)
+        {
+            _account = account;
             InitializeComponent();
+            Title = $"YouTube Studio — {account.DisplayName()}";
         }
 
         private void WebView_OnEnvironmentRequested(object? sender, WebViewEnvironmentRequestedEventArgs e) =>
-            YoutubeStudioWebView.ConfigureEnvironment(e);
+            YoutubeStudioWebView.ConfigureEnvironment(e, _account);
 
         private async void WebView_OnNavigationCompleted(object? sender, WebViewNavigationCompletedEventArgs e)
         {
@@ -26,7 +39,14 @@ namespace youtube_studio_custom
         // registration lands, defeating the whole point for the load that matters most.
         private async void WebView_OnAdapterCreated(object? sender, WebViewAdapterEventArgs e)
         {
-            await YoutubeStudioWebView.RegisterDocumentCreatedHideScriptAsync(WebView);
+            _coreWebView2 = await YoutubeStudioWebView.RegisterDocumentCreatedHideScriptAsync(WebView);
+            if (_coreWebView2 is not null)
+            {
+                var other = _account.Other();
+                YoutubeStudioWebView.AddContextMenuCommand(
+                    _coreWebView2, $"{other.DisplayName()} 창 열기", () => StudioWindows.Show(other));
+            }
+
             WebView.Source = StudioUri;
         }
     }

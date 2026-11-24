@@ -7,8 +7,8 @@
 
 - **무엇인가:** YouTube Studio 커스텀 뷰어(Avalonia WebView, net10). 구독자 수 숨김 스크립트(`Scripts/hide-subscribers.js`)를 주입. 문서 `docs/`(깜빡임 버그 수정 기록 포함).
 - **종류:** 게임 모드가 아닌 앱/도구
-- **최근 수정일(파일 기준):** 2026-11-13
-- **git 원격:** `H:\local-repos\youtube`
+- **최근 수정일(파일 기준):** 2026-11-24 (본계/부계 두 창 + 재시작 복원)
+- **git 원격:** `origin` = GitHub `magjangin/youtube-studio-tool`, `local` = `H:\local-repos\youtube studio custom.git` (둘 다 푸시)
 - **최근 커밋:**
   - `acdfff3 Hide redesigned 'Total subscribers' card in YouTube Studio Analytics`
   - `f05ec8d Add GitHub Sponsors funding configuration`
@@ -36,10 +36,16 @@
 - `youtube studio custom\YoutubeStudioWebView.cs:27` — cookies survive across app restarts instead of using a throwaway profile.
 - **(2026-11-18 추가, 실측)** 고급 모드 > 실시간 실적(`explore_type=LATEST_ACTIVITY`) 표의 맨 위 **합계 행 미니 막대그래프만** 숨긴다. 영상 행 그래프 바로 위에 붙어 있어 영상이 1개 더 있는 것처럼 헷갈린다는 사용자 요청. 이후 사용자 요청으로 합계 행의 **합계 숫자 두 개**(지난 48시간 `#debug-hourly-total`, 지난 60분 `#debug-minutely-total`)도 숨긴다. 합계 행에는 '합계' 글자만 남는다. selector: `yta-explore-latest-activity-row #row-container[total-row]` 아래의 `yta-tiny-chart`, `#debug-hourly-total`, `#debug-minutely-total` (`hide-subscribers.js`의 주입 CSS). 합계 행은 `#row-container`에 붙는 `total-row` 속성으로만 구분된다(텍스트 '합계'에 의존하지 않음).
 
+- **(2026-11-24 추가, 실측) 본계/부계 두 창.** 계정별 창은 최대 1개(`StudioAccount.Main`/`Sub`, `StudioWindows`가 관리). 두 창은 같은 `UserDataFolder`(`%LocalAppData%\YoutubeStudioCustom\WebView2`)를 쓰고 **`ProfileName`만 다르게**(`YoutubeStudioCustom` / `YoutubeStudioCustom-Sub`) 해서 쿠키를 분리한다 → 두 구글 계정이 동시에 로그인 상태로 유지된다. 본계가 원래 프로필 이름을 그대로 쓰는 건 기존 로그인을 살리기 위해서다(바꾸면 본계 재로그인 필요).
+  - 다른 계정 창을 여는 버튼은 페이지가 창 전체를 차지해서 앱 UI 대신 **WebView2 우클릭 메뉴 맨 위**(`CoreWebView2.ContextMenuRequested`, "부계 창 열기"/"본계 창 열기")에 넣었다. 이미 열려 있으면 새로 만들지 않고 그 창을 앞으로 가져온다. Avalonia `KeyDown`은 WebView2 자식 HWND가 키를 먹어서 단축키로는 신뢰할 수 없어 쓰지 않았다.
+  - `MainWindow`가 `CoreWebView2` 래퍼를 필드(`_coreWebView2`)로 들고 있는 건 우클릭 메뉴 이벤트 구독이 창 수명 동안 살아 있게 하기 위해서다.
+  - **재시작 복원:** 열린 창 목록을 `%LocalAppData%\YoutubeStudioCustom\open-windows.txt`(줄마다 `Main`/`Sub`)에 저장하고, 시작 시 그 목록을 연다(없거나 비면 본계만). 창을 열 때와 "두 개 중 하나"를 닫을 때만 저장하고, **마지막 창이 닫힐 때(=앱 종료)는 저장하지 않는다** — 종료 시점에 열려 있던 구성이 그대로 남게 하려는 것. 첫 창은 `desktop.MainWindow`로 라이프타임이 띄우고, 나머지는 `desktop.Startup`에서 `Show`한다. 기본 `ShutdownMode`(`OnLastWindowClose`)라 본계를 먼저 닫아도 부계가 남아 있으면 앱이 계속 돈다.
+
 ## 4. 핵심 훅 시그니처와 주입 파이프라인
 
 - **주요 소스 파일(큰 순):**
   - `youtube studio custom\YoutubeStudioWebView.cs`
+  - `youtube studio custom\StudioAccount.cs` — 계정(본계/부계) 정의, 창 레지스트리, 열린 창 저장·복원
   - `youtube studio custom\Scripts\hide-subscribers.js`
   - `youtube studio custom\MainWindow.axaml.cs`
   - `youtube studio custom\Program.cs`
@@ -59,6 +65,7 @@
 - `docs\bugfixes\2026-08-06-flicker-bug.md:27` — 원인 3: 극초기 시점 스크립트 실행 시의 예외
 - `youtube studio custom\Program.cs:8` — Initialization code. Don't use any Avalonia, third-party APIs or any
 - `youtube studio custom\Program.cs:15` — Avalonia configuration, don't remove; also used by visual designer.
+- **(2026-11-24)** 에이전트가 PowerShell로 마우스/키 입력(`mouse_event`/`keybd_event`)을 보내 우클릭 메뉴를 자동으로 누르려던 시도는 Claude Code 자동 모드에서 차단됐다. 우클릭 메뉴 동작은 사용자가 직접 확인했다. 창 복원은 `open-windows.txt`를 직접 써 놓고 실행한 뒤 UI Automation(읽기 전용)으로 창 제목을 세는 방식으로 검증했다.
 
 ## 6. 빌드 명령 및 배포 경로
 
