@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using Avalonia.Controls;
 using Microsoft.Web.WebView2.Core;
 
@@ -30,8 +31,15 @@ namespace youtube_studio_custom
 
         private async void WebView_OnNavigationCompleted(object? sender, WebViewNavigationCompletedEventArgs e)
         {
-            if (e.IsSuccess)
-                await YoutubeStudioWebView.HideSubscriberCountsAsync(WebView);
+            try
+            {
+                if (e.IsSuccess)
+                    await YoutubeStudioWebView.HideSubscriberCountsAsync(WebView);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[youtube studio custom] WebView_OnNavigationCompleted error: {ex.Message}");
+            }
         }
 
         // The document-created script registration below is async, so the very first navigation
@@ -39,15 +47,22 @@ namespace youtube_studio_custom
         // registration lands, defeating the whole point for the load that matters most.
         private async void WebView_OnAdapterCreated(object? sender, WebViewAdapterEventArgs e)
         {
-            _coreWebView2 = await YoutubeStudioWebView.RegisterDocumentCreatedHideScriptAsync(WebView);
-            if (_coreWebView2 is not null)
+            try
             {
-                var other = _account.Other();
-                YoutubeStudioWebView.AddContextMenuCommand(
-                    _coreWebView2, $"{other.DisplayName()} 창 열기", () => StudioWindows.Show(other));
-            }
+                _coreWebView2 = await YoutubeStudioWebView.RegisterDocumentCreatedHideScriptAsync(WebView);
+                if (_coreWebView2 is not null)
+                {
+                    var other = _account.Other();
+                    YoutubeStudioWebView.AddContextMenuCommand(
+                        _coreWebView2, $"{other.DisplayName()} 창 열기", () => StudioWindows.Show(other));
+                }
 
-            WebView.Source = StudioUri;
+                WebView.Source = StudioUri;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[youtube studio custom] WebView_OnAdapterCreated error: {ex.Message}");
+            }
         }
     }
 }
