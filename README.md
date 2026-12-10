@@ -11,7 +11,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white" alt=".NET 10" />
-  <img src="https://img.shields.io/badge/Avalonia-12.0-8A2BE2?logo=avalonia" alt="Avalonia UI" />
+  <img src="https://img.shields.io/badge/Avalonia-12.2-8A2BE2?logo=avalonia" alt="Avalonia UI" />
   <img src="https://img.shields.io/badge/Platform-Windows%20x64-blue?logo=windows" alt="Platform" />
 </p>
 
@@ -41,7 +41,7 @@
 ## 🛠️ 기술 스택
 
 - **프레임워크**: [.NET 10](https://dotnet.microsoft.com/)
-- **UI 툴킷**: [Avalonia UI 12.0](https://avaloniaui.net/)
+- **UI 툴킷**: [Avalonia UI 12.2](https://avaloniaui.net/)
 - **웹 런타임**: [Microsoft.Web.WebView2](https://developer.microsoft.com/ko-kr/microsoft-edge/webview2/) (Chromium 기반)
 - **대상 OS**: Windows 10 / 11 (64-bit)
 
