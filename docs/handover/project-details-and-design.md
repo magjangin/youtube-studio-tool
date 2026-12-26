@@ -21,10 +21,10 @@
 
 ## 2. 주요 소스 파일 (크기 순)
 
-- `youtube studio custom\YoutubeStudioWebView.cs`
-- `youtube studio custom\StudioAccount.cs` — 계정(본계/부계) 정의, 창 레지스트리, 열린 창 저장·복원
+- `youtube studio custom\Views\YoutubeStudioWebView.cs`
+- `youtube studio custom\Models\StudioAccount.cs` — 계정(본계/부계) 정의, 창 레지스트리, 열린 창 저장·복원
 - `youtube studio custom\Scripts\hide-subscribers.js`
-- `youtube studio custom\MainWindow.axaml.cs`
+- `youtube studio custom\Views\MainWindow.axaml.cs`
 - `youtube studio custom\Program.cs`
 - `youtube studio custom\App.axaml.cs`
 

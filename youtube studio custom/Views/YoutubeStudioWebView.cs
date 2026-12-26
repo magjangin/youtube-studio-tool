@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -59,9 +60,10 @@ namespace youtube_studio_custom
 
         // The page fills the whole window, so there is no room for app chrome; the switch to the other
         // account's window lives at the top of WebView2's own right-click menu instead.
-        public static void AddContextMenuCommand(CoreWebView2 coreWebView2, string label, Action onSelected)
+        // Returns a detach callback so the caller can unsubscribe cleanly on window close.
+        public static Action AddContextMenuCommand(CoreWebView2 coreWebView2, string label, Action onSelected)
         {
-            coreWebView2.ContextMenuRequested += (_, e) =>
+            void OnContextMenuRequested(object? _, CoreWebView2ContextMenuRequestedEventArgs e)
             {
                 var environment = coreWebView2.Environment;
                 var item = environment.CreateContextMenuItem(label, null, CoreWebView2ContextMenuItemKind.Command);
@@ -69,6 +71,19 @@ namespace youtube_studio_custom
                 e.MenuItems.Insert(0, item);
                 e.MenuItems.Insert(1, environment.CreateContextMenuItem(
                     string.Empty, null, CoreWebView2ContextMenuItemKind.Separator));
+            }
+
+            coreWebView2.ContextMenuRequested += OnContextMenuRequested;
+            return () =>
+            {
+                try
+                {
+                    coreWebView2.ContextMenuRequested -= OnContextMenuRequested;
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[youtube studio custom] Detach context menu error: {ex.Message}");
+                }
             };
         }
 

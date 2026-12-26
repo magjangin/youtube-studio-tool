@@ -8,21 +8,25 @@
 
 ```
 youtube studio custom/
-  Program.cs              앱 진입점 (Avalonia 부트스트랩)
-  App.axaml(.cs)           Application 시작, MainWindow 생성
-  MainWindow.axaml(.cs)    창 하나, NativeWebView 컨트롤 하나, 이벤트 배선
-  YoutubeStudioWebView.cs  WebView2 환경설정 + 구독자 수 숨김 로직
+  Program.cs                     앱 진입점 (Avalonia 부트스트랩)
+  App.axaml(.cs)                 Application 시작, 세션 복원 및 창 생성
+  Models/
+    StudioAccount.cs             계정(본계/부계) 정의, 창 레지스트리, 열린 창 저장·복원
+  Views/
+    MainWindow.axaml(.cs)        창 하나, NativeWebView 컨트롤 하나, 이벤트 배선
+    YoutubeStudioWebView.cs      WebView2 환경설정 + 구독자 수 숨김 로직
   Scripts/
-    hide-subscribers.js    실제로 구독자 수를 숨기는 JS (임베디드 리소스로 빌드에 포함)
+    hide-subscribers.js          실제로 구독자 수를 숨기는 JS (임베디드 리소스로 빌드에 포함)
 ```
 
 각 파일의 역할과 책임은 명확히 분리되어 있습니다:
 
 - [**`Program.cs`**](file:///h:/source/repos/youtube%20studio%20custom/youtube%20studio%20custom/Program.cs): `BuildAvaloniaApp()`으로 Avalonia를 부트스트랩하는 표준 진입점입니다.
-- [**`App.axaml.cs`**](file:///h:/source/repos/youtube%20studio%20custom/youtube%20studio%20custom/App.axaml.cs): `OnFrameworkInitializationCompleted`에서 `MainWindow`를 만들어 데스크톱 라이프타임에 연결합니다.
-- [**`MainWindow.axaml`**](file:///h:/source/repos/youtube%20studio%20custom/youtube%20studio%20custom/MainWindow.axaml): 단일 창에 `NativeWebView` 컨트롤 하나를 배치하고, `EnvironmentRequested`, `AdapterCreated`, `NavigationCompleted` 세 이벤트를 코드비하인드로 연결합니다.
-- [**`MainWindow.axaml.cs`**](file:///h:/source/repos/youtube%20studio%20custom/youtube%20studio%20custom/MainWindow.axaml.cs): 위 세 이벤트 핸들러를 정의합니다. 실제 WebView2 관련 로직은 모두 `YoutubeStudioWebView`에 위임하며, 창 레벨에서는 "언제 무엇을 호출할지" 순서만 조율합니다.
-- [**`YoutubeStudioWebView.cs`**](file:///h:/source/repos/youtube%20studio%20custom/youtube%20studio%20custom/YoutubeStudioWebView.cs): WebView2 전용 헬퍼 클래스입니다. 세션 유지를 위한 환경설정과 구독자 수 숨김 스크립트 사전 등록을 담당합니다.
+- [**`App.axaml.cs`**](file:///h:/source/repos/youtube%20studio%20custom/youtube%20studio%20custom/App.axaml.cs): `OnFrameworkInitializationCompleted`에서 `StudioWindows.LoadLastSession()` 결과로 창을 만들어 데스크톱 라이프타임에 연결합니다.
+- [**`Models/StudioAccount.cs`**](file:///h:/source/repos/youtube%20studio%20custom/youtube%20studio%20custom/Models/StudioAccount.cs): 본계/부계 프로필명 분리, 창 중복 방지 레지스트리, `open-windows.txt` 원자적 저장·복원을 담당합니다.
+- [**`Views/MainWindow.axaml`**](file:///h:/source/repos/youtube%20studio%20custom/youtube%20studio%20custom/Views/MainWindow.axaml): 단일 창에 `NativeWebView` 컨트롤 하나를 배치하고, `EnvironmentRequested`, `AdapterCreated`, `NavigationCompleted` 세 이벤트를 코드비하인드로 연결합니다.
+- [**`Views/MainWindow.axaml.cs`**](file:///h:/source/repos/youtube%20studio%20custom/youtube%20studio%20custom/Views/MainWindow.axaml.cs): 위 세 이벤트 핸들러를 정의합니다. 실제 WebView2 관련 로직은 모두 `YoutubeStudioWebView`에 위임하며, 창 레벨에서는 "언제 무엇을 호출할지" 순서만 조율합니다.
+- [**`Views/YoutubeStudioWebView.cs`**](file:///h:/source/repos/youtube%20studio%20custom/youtube%20studio%20custom/Views/YoutubeStudioWebView.cs): WebView2 전용 헬퍼 클래스입니다. 세션 유지를 위한 환경설정과 구독자 수 숨김 스크립트 사전 등록을 담당합니다.
 - [**`Scripts/hide-subscribers.js`**](file:///h:/source/repos/youtube%20studio%20custom/youtube%20studio%20custom/Scripts/hide-subscribers.js): 알려진 구독자 수 관련 CSS 선택자들을 가리는 스타일 태그를 주입하고, SPA 라우팅에도 유지되도록 `MutationObserver`를 설정합니다. 어셈블리 내 임베디드 리소스로 포함되어 있습니다.
 
 ---

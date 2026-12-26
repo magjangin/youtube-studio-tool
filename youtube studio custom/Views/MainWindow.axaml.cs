@@ -13,6 +13,7 @@ namespace youtube_studio_custom
 
         // Held so the wrapper (and its ContextMenuRequested subscription) lives as long as the window.
         private CoreWebView2? _coreWebView2;
+        private Action? _detachContextMenu;
         private bool _isClosed;
 
         // Parameterless constructor for the XAML loader / designer.
@@ -28,6 +29,8 @@ namespace youtube_studio_custom
             Closed += (_, _) =>
             {
                 _isClosed = true;
+                _detachContextMenu?.Invoke();
+                _detachContextMenu = null;
                 _coreWebView2 = null;
             };
         }
@@ -59,12 +62,20 @@ namespace youtube_studio_custom
                 if (_isClosed)
                     return;
 
+                _detachContextMenu?.Invoke();
+                _detachContextMenu = null;
                 _coreWebView2 = core;
                 if (_coreWebView2 is not null)
                 {
                     var other = _account.Other();
-                    YoutubeStudioWebView.AddContextMenuCommand(
-                        _coreWebView2, $"{other.DisplayName()} 창 열기", () => StudioWindows.Show(other));
+                    _detachContextMenu = YoutubeStudioWebView.AddContextMenuCommand(
+                        _coreWebView2,
+                        $"{other.DisplayName()} 창 열기",
+                        () =>
+                        {
+                            if (!_isClosed)
+                                StudioWindows.Show(other);
+                        });
                 }
 
                 WebView.Source = StudioUri;

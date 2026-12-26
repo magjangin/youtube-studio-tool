@@ -10,8 +10,8 @@ YouTube Studio Custom 프로젝트의 빌드 요구 사항 및 단일 실행 파
 - **.NET SDK**: .NET 10.0 SDK 이상
 - **WebView2 런타임**: Evergreen WebView2 Runtime (최신 Windows/Edge 환경에 기본 내장)
 - **주요 종속성**:
-  - `Avalonia` (12.0.5)
-  - `Avalonia.Controls.WebView` (12.0.1)
+  - `Avalonia` (12.2.2)
+  - `Avalonia.Controls.WebView` (12.1.2)
   - `Microsoft.Web.WebView2` (1.0.3124.44) — Avalonia `NativeWebView`의 `ICoreWebView2` COM 핸들을 직접 제어하기 위해 필수
 
 ---
