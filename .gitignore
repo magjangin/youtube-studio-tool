@@ -21,3 +21,8 @@ ehthumbs.db
 Desktop.ini
 $RECYCLE.BIN/
 .DS_Store
+*.tmp
+*.part
+*.WebView2/
+Cookies*
+.env

@@ -71,14 +71,17 @@ namespace youtube_studio_custom
 
         private static void SaveSession()
         {
+            var tempFile = StateFile + ".tmp";
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(StateFile)!);
                 var accounts = Open.Keys.Append(StudioAccount.Main).Distinct().OrderBy(a => a);
-                File.WriteAllLines(StateFile, accounts.Select(a => a.ToString()));
+                File.WriteAllLines(tempFile, accounts.Select(a => a.ToString()));
+                File.Move(tempFile, StateFile, overwrite: true);
             }
             catch (Exception)
             {
+                try { if (File.Exists(tempFile)) File.Delete(tempFile); } catch { }
                 // Losing the remembered layout is harmless; never crash the app over it.
             }
         }

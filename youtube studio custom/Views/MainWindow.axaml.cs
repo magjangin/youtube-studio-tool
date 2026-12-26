@@ -13,6 +13,7 @@ namespace youtube_studio_custom
 
         // Held so the wrapper (and its ContextMenuRequested subscription) lives as long as the window.
         private CoreWebView2? _coreWebView2;
+        private bool _isClosed;
 
         // Parameterless constructor for the XAML loader / designer.
         public MainWindow() : this(StudioAccount.Main)
@@ -24,6 +25,11 @@ namespace youtube_studio_custom
             _account = account;
             InitializeComponent();
             Title = $"YouTube Studio — {account.DisplayName()}";
+            Closed += (_, _) =>
+            {
+                _isClosed = true;
+                _coreWebView2 = null;
+            };
         }
 
         private void WebView_OnEnvironmentRequested(object? sender, WebViewEnvironmentRequestedEventArgs e) =>
@@ -33,7 +39,7 @@ namespace youtube_studio_custom
         {
             try
             {
-                if (e.IsSuccess)
+                if (!_isClosed && e.IsSuccess)
                     await YoutubeStudioWebView.HideSubscriberCountsAsync(WebView);
             }
             catch (Exception ex)
@@ -49,7 +55,11 @@ namespace youtube_studio_custom
         {
             try
             {
-                _coreWebView2 = await YoutubeStudioWebView.RegisterDocumentCreatedHideScriptAsync(WebView);
+                var core = await YoutubeStudioWebView.RegisterDocumentCreatedHideScriptAsync(WebView);
+                if (_isClosed)
+                    return;
+
+                _coreWebView2 = core;
                 if (_coreWebView2 is not null)
                 {
                     var other = _account.Other();
