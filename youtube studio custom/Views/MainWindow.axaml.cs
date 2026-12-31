@@ -29,14 +29,20 @@ namespace youtube_studio_custom
             Closed += (_, _) =>
             {
                 _isClosed = true;
+                WebView.EnvironmentRequested -= WebView_OnEnvironmentRequested;
+                WebView.AdapterCreated -= WebView_OnAdapterCreated;
+                WebView.NavigationCompleted -= WebView_OnNavigationCompleted;
                 _detachContextMenu?.Invoke();
                 _detachContextMenu = null;
                 _coreWebView2 = null;
             };
         }
 
-        private void WebView_OnEnvironmentRequested(object? sender, WebViewEnvironmentRequestedEventArgs e) =>
-            YoutubeStudioWebView.ConfigureEnvironment(e, _account);
+        private void WebView_OnEnvironmentRequested(object? sender, WebViewEnvironmentRequestedEventArgs e)
+        {
+            if (!_isClosed)
+                YoutubeStudioWebView.ConfigureEnvironment(e, _account);
+        }
 
         private async void WebView_OnNavigationCompleted(object? sender, WebViewNavigationCompletedEventArgs e)
         {
@@ -75,7 +81,8 @@ namespace youtube_studio_custom
                         {
                             if (!_isClosed)
                                 StudioWindows.Show(other);
-                        });
+                        },
+                        () => _isClosed);
                 }
 
                 WebView.Source = StudioUri;

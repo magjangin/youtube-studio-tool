@@ -61,16 +61,35 @@ namespace youtube_studio_custom
         // The page fills the whole window, so there is no room for app chrome; the switch to the other
         // account's window lives at the top of WebView2's own right-click menu instead.
         // Returns a detach callback so the caller can unsubscribe cleanly on window close.
-        public static Action AddContextMenuCommand(CoreWebView2 coreWebView2, string label, Action onSelected)
+        public static Action AddContextMenuCommand(
+            CoreWebView2 coreWebView2,
+            string label,
+            Action onSelected,
+            Func<bool>? isClosed = null)
         {
             void OnContextMenuRequested(object? _, CoreWebView2ContextMenuRequestedEventArgs e)
             {
-                var environment = coreWebView2.Environment;
-                var item = environment.CreateContextMenuItem(label, null, CoreWebView2ContextMenuItemKind.Command);
-                item.CustomItemSelected += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(onSelected);
-                e.MenuItems.Insert(0, item);
-                e.MenuItems.Insert(1, environment.CreateContextMenuItem(
-                    string.Empty, null, CoreWebView2ContextMenuItemKind.Separator));
+                if (isClosed?.Invoke() == true)
+                    return;
+
+                try
+                {
+                    var environment = coreWebView2.Environment;
+                    var item = environment.CreateContextMenuItem(label, null, CoreWebView2ContextMenuItemKind.Command);
+                    item.CustomItemSelected += (_, _) =>
+                    {
+                        if (isClosed?.Invoke() == true)
+                            return;
+                        Avalonia.Threading.Dispatcher.UIThread.Post(onSelected);
+                    };
+                    e.MenuItems.Insert(0, item);
+                    e.MenuItems.Insert(1, environment.CreateContextMenuItem(
+                        string.Empty, null, CoreWebView2ContextMenuItemKind.Separator));
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[youtube studio custom] OnContextMenuRequested error: {ex.Message}");
+                }
             }
 
             coreWebView2.ContextMenuRequested += OnContextMenuRequested;
