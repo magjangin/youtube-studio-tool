@@ -14,6 +14,7 @@ youtube studio custom/
     StudioAccount.cs             계정(본계/부계) 정의, 창 레지스트리, 열린 창 저장·복원
   Views/
     MainWindow.axaml(.cs)        창 하나, NativeWebView 컨트롤 하나, 이벤트 배선
+    StudioNativeWebView.cs       PC를 끌 때 사라진 WebView2 창에 초점을 주다 죽는 것을 막는 NativeWebView
     YoutubeStudioWebView.cs      WebView2 환경설정 + 구독자 수 숨김 로직
   Scripts/
     hide-subscribers.js          실제로 구독자 수를 숨기는 JS (임베디드 리소스로 빌드에 포함)

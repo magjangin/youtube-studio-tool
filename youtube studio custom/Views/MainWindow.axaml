@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:local="using:youtube_studio_custom"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="800"
         x:Class="youtube_studio_custom.MainWindow"
@@ -8,8 +9,8 @@
         Icon="/Assets/icon.ico"
         Width="1400" Height="900"
         WindowStartupLocation="CenterScreen">
-    <NativeWebView x:Name="WebView"
-                   EnvironmentRequested="WebView_OnEnvironmentRequested"
-                   AdapterCreated="WebView_OnAdapterCreated"
-                   NavigationCompleted="WebView_OnNavigationCompleted" />
+    <local:StudioNativeWebView x:Name="WebView"
+                               EnvironmentRequested="WebView_OnEnvironmentRequested"
+                               AdapterCreated="WebView_OnAdapterCreated"
+                               NavigationCompleted="WebView_OnNavigationCompleted" />
 </Window>

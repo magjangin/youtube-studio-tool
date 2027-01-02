@@ -33,3 +33,6 @@ YouTube Studio의 화면에서 구독자 수 표시를 완전히 가려주는 Wi
   - 로딩 시 구독자 숫자가 0.1초 노출되던 원인 분석 (레이스 컨디션, DOM 파싱 타이밍)
   - Avalonia 원시 COM 포인터 래핑을 통한 해결 과정
   - 개발자 도구를 통한 YouTube Studio DOM 조사 기록
+
+- [**트러블슈팅: PC를 끌 때 강제 종료되던 버그 (bugfixes/2027-01-02-shutdown-crash.md)**](bugfixes/2027-01-02-shutdown-crash.md)
+  - WebView2 창이 먼저 사라지는 틈의 `0x80070578` 원인과 재현 방법

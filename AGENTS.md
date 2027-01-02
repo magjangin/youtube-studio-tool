@@ -9,6 +9,7 @@ Avalonia WebView2 기반 YouTube Studio 커스텀 뷰어 앱(`.NET 10` / `net10.
 3. **본계/부계 프로필 분리 & 복원**: 같은 `UserDataFolder`에서 `ProfileName`만 분리(`YoutubeStudioCustom` / `YoutubeStudioCustom-Sub`, 본계명 변경 금지)한다. 창 전환은 `CoreWebView2.ContextMenuRequested` 우클릭 메뉴를 쓰며(`KeyDown` 미사용), `MainWindow._coreWebView2`로 구독 수명을 유지한다. `open-windows.txt`에서 본계는 항상 열리고 `Sub`는 본계가 켜진 상태에서 부계만 닫을 때만 제거한다.
 4. **DOM 셀렉터 추측 금지(CDP 실측)**: `--remote-debugging-port=9333` CDP로 실제 DOM을 확인한다. 실시간 실적(`explore_type=LATEST_ACTIVITY`) 합계 행은 텍스트가 아니라 `#row-container[total-row]` 속성으로 구분한다.
 5. **초기화·UI 검증 제약**: `Program.cs`의 Avalonia 초기화 제약을 유지한다. 자동 마우스/키 입력은 자동 모드에서 차단되므로 UI 검증은 사용자 확인 또는 읽기 전용 UI Automation을 사용한다.
+6. **WebView는 `StudioNativeWebView`로 쓴다**: PC를 끌 때 먼저 사라진 WebView2 창에 초점을 주다 앱이 죽는 것을 막는다([원인](docs/bugfixes/2027-01-02-shutdown-crash.md)). XAML을 `NativeWebView`로 되돌리지 않는다. Avalonia·WebView 버전을 올리면 퍼블리시 뒤 `tools/shutdown-check`를 돌린다.
 
 ## 빌드 · 배포 · DOM 확인 명령
 
@@ -18,6 +19,9 @@ dotnet build "youtube studio custom\youtube studio custom.csproj" -c Release
 
 # 단일 파일 퍼블리시 (실행 중인 youtube studio custom.exe 종료 후 실행)
 dotnet publish "youtube studio custom/youtube studio custom.csproj" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o "publish/win-x64"
+
+# PC 끄기·창 닫기 점검 (창이 보이지 않고 실제 로그인도 건드리지 않음, 약 10초)
+dotnet run --project tools/shutdown-check -- "publish\win-x64\youtube studio custom.exe" shutdown 2
 
 # CDP 실제 DOM 확인용 실행 (확인 후 포트 없이 재실행)
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9333"; Start-Process "youtube studio custom\bin\Release\net10.0\youtube studio custom.exe"
@@ -32,5 +36,6 @@ $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9333"; Sta
 | 앱 아키텍처 | [docs/architecture.md](docs/architecture.md) | WebView2 어댑터·스크립트 주입 안전망 구조 |
 | 빌드·배포 상세 | [docs/build-and-deployment.md](docs/build-and-deployment.md) | `dotnet publish` 옵션, 패키징 및 배포 절차 |
 | FOUC 깜빡임 수정 | [docs/bugfixes/2026-08-06-flicker-bug.md](docs/bugfixes/2026-08-06-flicker-bug.md) | 정적 XAML `Source`·주입 타이밍 원인 및 해결 일지 |
+| PC 끌 때 강제 종료 수정 | [docs/bugfixes/2027-01-02-shutdown-crash.md](docs/bugfixes/2027-01-02-shutdown-crash.md) | `0x80070578` 원인·재현법·고친 방법 |
 | 상세 구조·설계 의도 | [docs/handover/project-details-and-design.md](docs/handover/project-details-and-design.md) | Git 원격·커밋, 주요 소스, 실시간 실적 숨김·본계/부계 창 설계 근거 |
 | CDP·Dead Ends·주의사항 | [docs/handover/cdp-dom-and-dead-ends.md](docs/handover/cdp-dom-and-dead-ends.md) | `9333` CDP DOM 조회법, 복원 버그·입력 차단 Dead Ends, 코드 주석 레퍼런스 |
